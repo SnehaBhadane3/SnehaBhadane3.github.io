@@ -48,7 +48,14 @@
 <!-- HERO -->
 <section class="hero" id="home">
 
-  <canvas id="scene" aria-label="Interactive 3D floating orb"></canvas>
+  <div class="orb-fallback" aria-hidden="true">
+  <div class="orb-glow"></div>
+  <div class="orb-core"></div>
+  <div class="orb-ring orb-ring-one"></div>
+  <div class="orb-ring orb-ring-two"></div>
+</div>
+
+<canvas id="scene" aria-label="Interactive 3D floating orb"></canvas>
 
   <div class="hero-grid"></div>
 
