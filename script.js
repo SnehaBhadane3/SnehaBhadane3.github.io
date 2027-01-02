@@ -96,6 +96,12 @@
         alpha: true,
         antialias: true
       });
+      // Hide CSS fallback only after WebGL successfully initializes
+const fallbackOrb = document.querySelector('.orb-fallback');
+
+if (fallbackOrb) {
+  fallbackOrb.style.display = 'none';
+}
 
       renderer.setPixelRatio(
         Math.min(window.devicePixelRatio || 1, 1.6)
