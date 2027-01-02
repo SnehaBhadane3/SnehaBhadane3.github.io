@@ -47,6 +47,8 @@
       });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
       renderer.setClearColor(0x000000, 0);
+      const fallbackOrb = document.querySelector('.orb-fallback');
+      if (fallbackOrb) fallbackOrb.style.opacity = '0';
 
       const group = new THREE.Group();
       scene.add(group);
