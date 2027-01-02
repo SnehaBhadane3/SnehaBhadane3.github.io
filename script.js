@@ -1,22 +1,214 @@
 (() => {
-const year=document.getElementById('year'); if(year) year.textContent=new Date().getFullYear();
-const menu=document.querySelector('.menu'),nav=document.querySelector('.header nav');
-if(menu&&nav){menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'×':'☰'});nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.textContent='☰'}))}
-const glow=document.querySelector('.pointer-glow');window.addEventListener('pointermove',e=>{if(glow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){glow.style.left=e.clientX+'px';glow.style.top=e.clientY+'px'}},{passive:true});
-const canvas=document.getElementById('scene');
-if(canvas&&window.THREE){
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.z=7.5;
- const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setClearColor(0,0);
- const group=new THREE.Group();scene.add(group);
- const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(1.65,5),new THREE.MeshPhysicalMaterial({color:0x8068db,metalness:.68,roughness:.22,transparent:true,opacity:.74,clearcoat:1}));group.add(orb);
- group.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.78,2),new THREE.MeshBasicMaterial({color:0xb8a5ff,wireframe:true,transparent:true,opacity:.2})));
- const ring=new THREE.Mesh(new THREE.TorusGeometry(2.35,.009,8,180),new THREE.MeshBasicMaterial({color:0x9e83ff,transparent:true,opacity:.42}));ring.rotation.x=1.15;group.add(ring);
- const ring2=new THREE.Mesh(new THREE.TorusGeometry(2.05,.006,8,180),new THREE.MeshBasicMaterial({color:0x7c9cff,transparent:true,opacity:.28}));ring2.rotation.x=.55;ring2.rotation.y=-.8;group.add(ring2);
- scene.add(new THREE.AmbientLight(0x9b8aff,1.2));const l1=new THREE.PointLight(0xb4a0ff,18,15);l1.position.set(3,3,4);scene.add(l1);const l2=new THREE.PointLight(0x4b7dff,10,12);l2.position.set(-3,-2,2);scene.add(l2);
- const starGeo=new THREE.BufferGeometry(),pos=[];for(let i=0;i<220;i++)pos.push((Math.random()-.5)*13,(Math.random()-.5)*8,(Math.random()-.5)*5);starGeo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xb7a8ff,size:.018,transparent:true,opacity:.7}));scene.add(stars);
- let tx=0,ty=0,px=0,py=0;canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();tx=((e.clientX-r.left)/r.width-.5)*.5;ty=((e.clientY-r.top)/r.height-.5)*.35},{passive:true});canvas.addEventListener('pointerleave',()=>{tx=0;ty=0});
- function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||700;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();group.position.x=w<650?1.0:2.25;group.scale.setScalar(w<650?.7:1)}resize();addEventListener('resize',resize);
- function tick(){if(!reduced){px+=(tx-px)*.035;py+=(ty-py)*.035;group.rotation.y+=.002+px*.006;group.rotation.x+=.0008+py*.006;ring.rotation.z+=.0015;ring2.rotation.z-=.001;stars.rotation.y+=.0002}renderer.render(scene,camera);requestAnimationFrame(tick)}tick();
-}
-if(window.gsap&&window.ScrollTrigger&&!matchMedia('(prefers-reduced-motion: reduce)').matches){gsap.registerPlugin(ScrollTrigger);gsap.utils.toArray('.section-label,.heading,.job,.skill-card,.project,.education,.contact-box').forEach(el=>gsap.fromTo(el,{y:25,opacity:0},{y:0,opacity:1,duration:.7,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 88%',once:true}}));gsap.utils.toArray('.art').forEach(el=>gsap.to(el,{yPercent:-4,ease:'none',scrollTrigger:{trigger:el,start:'top bottom',end:'bottom top',scrub:true}}))}
+  // Footer year
+  const year = document.getElementById('year');
+  if (year) year.textContent = new Date().getFullYear();
+
+  // Mobile navigation
+  const menu = document.querySelector('.menu');
+  const nav = document.querySelector('.header nav');
+  if (menu && nav) {
+    menu.addEventListener('click', () => {
+      const open = nav.classList.toggle('open');
+      menu.setAttribute('aria-expanded', String(open));
+      menu.textContent = open ? '×' : '☰';
+    });
+    nav.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        nav.classList.remove('open');
+        menu.setAttribute('aria-expanded', 'false');
+        menu.textContent = '☰';
+      });
+    });
+  }
+
+  // Subtle cursor glow
+  const glow = document.querySelector('.pointer-glow');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (glow && !reduceMotion) {
+    window.addEventListener('pointermove', event => {
+      glow.style.left = `${event.clientX}px`;
+      glow.style.top = `${event.clientY}px`;
+    }, { passive: true });
+  }
+
+  // Interactive floating 3D glass orb
+  const canvas = document.getElementById('scene');
+  if (canvas && window.THREE) {
+    try {
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+      camera.position.z = 7.5;
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+      renderer.setClearColor(0x000000, 0);
+
+      const group = new THREE.Group();
+      scene.add(group);
+
+      // Translucent purple glass core
+      const orbGeometry = new THREE.IcosahedronGeometry(1.65, 5);
+      const orbMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0x8068db,
+        metalness: 0.38,
+        roughness: 0.16,
+        transparent: true,
+        opacity: 0.78,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
+        transmission: 0.12,
+        thickness: 0.8
+      });
+      const orb = new THREE.Mesh(orbGeometry, orbMaterial);
+      group.add(orb);
+
+      // Fine luminous wireframe shell
+      const wire = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.78, 2),
+        new THREE.MeshBasicMaterial({
+          color: 0xb8a5ff,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.19
+        })
+      );
+      group.add(wire);
+
+      // Orbital rings
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(2.35, 0.012, 8, 180),
+        new THREE.MeshBasicMaterial({ color: 0x9e83ff, transparent: true, opacity: 0.55 })
+      );
+      ring.rotation.x = 1.15;
+      group.add(ring);
+
+      const ring2 = new THREE.Mesh(
+        new THREE.TorusGeometry(2.05, 0.009, 8, 180),
+        new THREE.MeshBasicMaterial({ color: 0x7c9cff, transparent: true, opacity: 0.38 })
+      );
+      ring2.rotation.x = 0.55;
+      ring2.rotation.y = -0.8;
+      group.add(ring2);
+
+      // Soft purple and blue lighting
+      scene.add(new THREE.AmbientLight(0x9b8aff, 1.25));
+      const purpleLight = new THREE.PointLight(0xb4a0ff, 22, 16);
+      purpleLight.position.set(3, 3, 4);
+      scene.add(purpleLight);
+      const blueLight = new THREE.PointLight(0x4b7dff, 16, 14);
+      blueLight.position.set(-3, -2, 2);
+      scene.add(blueLight);
+
+      // Small floating particles around the orb
+      const starPositions = [];
+      for (let i = 0; i < 220; i++) {
+        starPositions.push(
+          (Math.random() - 0.5) * 13,
+          (Math.random() - 0.5) * 8,
+          (Math.random() - 0.5) * 5
+        );
+      }
+      const starGeometry = new THREE.BufferGeometry();
+      starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+      const stars = new THREE.Points(
+        starGeometry,
+        new THREE.PointsMaterial({ color: 0xb7a8ff, size: 0.018, transparent: true, opacity: 0.7 })
+      );
+      scene.add(stars);
+
+      let targetX = 0;
+      let targetY = 0;
+      let smoothX = 0;
+      let smoothY = 0;
+
+      canvas.addEventListener('pointermove', event => {
+        const rect = canvas.getBoundingClientRect();
+        targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 0.5;
+        targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 0.35;
+      }, { passive: true });
+      canvas.addEventListener('pointerleave', () => {
+        targetX = 0;
+        targetY = 0;
+      });
+
+      function resizeScene() {
+        const width = Math.max(canvas.clientWidth, 1);
+        const height = Math.max(canvas.clientHeight, 1);
+        renderer.setSize(width, height, false);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+
+        // Keep the orb in the open right-hand side of the hero.
+        const mobile = width <= 650;
+        group.position.set(mobile ? 0.85 : 2.4, mobile ? -1.25 : 0, 0);
+        group.scale.setScalar(mobile ? 0.62 : 1.12);
+      }
+      resizeScene();
+      window.addEventListener('resize', resizeScene, { passive: true });
+
+      let frameId = null;
+      let isAnimating = false;
+      const baseY = () => (window.innerWidth <= 650 ? -1.25 : 0);
+      function animate() {
+        isAnimating = true;
+        if (!reduceMotion) {
+          smoothX += (targetX - smoothX) * 0.035;
+          smoothY += (targetY - smoothY) * 0.035;
+          group.rotation.y += 0.002 + smoothX * 0.006;
+          group.rotation.x += 0.0008 + smoothY * 0.006;
+          ring.rotation.z += 0.0015;
+          ring2.rotation.z -= 0.001;
+          stars.rotation.y += 0.0002;
+          group.position.y = baseY() + Math.sin(performance.now() * 0.0007) * 0.12;
+        }
+        renderer.render(scene, camera);
+        frameId = window.requestAnimationFrame(animate);
+      }
+      animate();
+
+      // Stop rendering when the page is hidden to save resources.
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (frameId !== null) cancelAnimationFrame(frameId);
+          frameId = null;
+          isAnimating = false;
+        } else if (!isAnimating) {
+          animate();
+        }
+      });
+    } catch (error) {
+      console.error('The 3D orb could not be initialized:', error);
+    }
+  } else if (canvas) {
+    console.error('Three.js did not load. Check the CDN connection.');
+  }
+
+  // Scroll reveal animations
+  if (window.gsap && window.ScrollTrigger && !reduceMotion) {
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.utils.toArray('.section-label,.heading,.job,.skill-card,.project,.education,.contact-box').forEach(element => {
+      gsap.fromTo(element,
+        { y: 25, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.7,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: element, start: 'top 88%', once: true }
+        }
+      );
+    });
+    gsap.utils.toArray('.art').forEach(element => {
+      gsap.to(element, {
+        yPercent: -4,
+        ease: 'none',
+        scrollTrigger: { trigger: element, start: 'top bottom', end: 'bottom top', scrub: true }
+      });
+    });
+  }
 })();
